@@ -1,0 +1,1 @@
+# moffun-kanji
