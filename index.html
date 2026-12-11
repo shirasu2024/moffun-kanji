@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>モッフンからの挑戦！漢字トレーニング</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-8px) scale(1.02); }
+        }
+        .moffun-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes bounce-fast {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        .moffun-excited {
+            animation: bounce-fast 0.8s ease-in-out infinite;
+        }
+        .card-appear {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-sky-50 text-slate-800 min-h-screen flex flex-col transition-colors duration-500" id="app-body">
+
+    <!-- ヘッダー -->
+    <header class="bg-white/90 backdrop-blur-sm shadow-sm px-4 py-3 flex justify-between items-center sticky top-0 z-20">
+        <div class="flex items-center gap-2">
+            <span class="text-xl font-extrabold tracking-tight text-sky-600" id="header-title">モッフン漢字ドリル</span>
+            <span id="mode-badge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full bg-red-500 text-white animate-pulse">テスト直前モード</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="openParentModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition" title="おうちの人用メニュー">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ領域 -->
+    <main class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-between">
+
+        <!-- 1. ホーム画面 -->
+        <section id="screen-home" class="flex-1 flex flex-col items-center justify-center text-center space-y-6 my-auto">
+            <div id="moffun-container" class="relative w-44 h-44 flex items-center justify-center moffun-float"></div>
+
+            <div class="relative bg-white p-5 rounded-3xl shadow-md border-2 border-sky-200 w-full" id="moffun-speech-box">
+                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-5 h-5 bg-white border-t-2 border-l-2 border-sky-200 rotate-45" id="moffun-speech-arrow"></div>
+                <p id="moffun-speech" class="text-base sm:text-lg font-bold leading-relaxed text-slate-700">
+                    やあ！ボクはモッフン！<br>きょうの かんじちょうせん ぜん20もん、やってみる？
+                </p>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-3 text-left">
+                <div class="bg-white/80 p-3 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-bold">えらばれているはんい</div>
+                    <div id="active-sets-count" class="text-sm font-extrabold text-sky-700 truncate mt-0.5">かんじ ① (肉・曜・記・思...)</div>
+                </div>
+                <div class="bg-white/80 p-3 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-bold">にがてリストの かんじ</div>
+                    <div class="text-sm font-extrabold text-rose-600 mt-0.5"><span id="weak-count">0</span> もん</div>
+                </div>
+            </div>
+
+            <button onclick="startChallenge()" id="btn-start" class="w-full py-4 px-6 bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-500 hover:to-sky-700 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-sky-200 active:scale-95 transition transform flex flex-col items-center">
+                <span>ちょうせん スタート！</span>
+                <span class="text-xs font-normal opacity-90 mt-0.5">ぜん20もん（やく10ぷん・1もんごとの じかんせいげん！）</span>
+            </button>
+        </section>
+
+        <!-- 2. トレーニング（問題出題）画面 -->
+        <section id="screen-quiz" class="hidden flex-1 flex flex-col justify-between space-y-4">
+            <button onclick="openQuitConfirm()" class="self-start px-3 py-2 bg-white text-slate-500 border border-slate-200 font-bold text-sm rounded-xl shadow-sm active:scale-95 transition">
+                🏠 ホームにもどる
+            </button>
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 space-y-2">
+                <div class="flex justify-between items-center text-xs font-bold">
+                    <span id="stage-badge" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700">第1ステージ：よみ</span>
+                    <span id="revenge-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 text-white animate-bounce">🔥 リベンジタイム！</span>
+                    <div class="flex items-center gap-1 text-slate-700 font-extrabold text-sm">
+                        <span id="timer-status-icon">⏱️</span>
+                        <span id="timer-label">のこり</span>
+                        <span id="timer-display" class="text-base text-rose-600 font-mono">30びょう</span>
+                    </div>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div id="question-timer-bar" class="bg-emerald-500 h-full transition-all duration-200" style="width: 100%"></div>
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 font-bold">
+                    <span id="question-counter">1 / 20 もんめ</span>
+                    <span id="question-time-guide">せいげんじかん：10びょう</span>
+                </div>
+            </div>
+
+            <div id="quiz-card" class="flex-1 bg-white rounded-3xl shadow-md border-2 border-slate-200 p-5 flex flex-col items-center justify-center text-center relative card-appear min-h-[280px]">
+                <div id="q-instruction" class="text-sm font-bold text-slate-500 mb-3 bg-slate-100 px-3 py-1 rounded-full">
+                    この かんじの よみかたは？
+                </div>
+
+                <div id="q-content" class="my-auto w-full flex flex-col items-center justify-center"></div>
+
+                <div id="q-answer-area" class="hidden w-full mt-4 pt-4 border-t-2 border-dashed border-slate-200 space-y-2">
+                    <div class="text-xs font-bold text-emerald-600">せいかい</div>
+                    <div id="q-answer-text" class="text-4xl font-extrabold text-slate-800 tracking-wider"></div>
+                    <div id="q-point-text" class="text-xs font-bold text-amber-700 bg-amber-50 p-2 rounded-xl border border-amber-200"></div>
+                </div>
+            </div>
+
+            <div id="action-area" class="pb-2">
+                <button id="btn-show-answer" onclick="showAnswer()" class="w-full py-4 bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-lg rounded-2xl shadow-md active:scale-95 transition">
+                    こたえを みる！
+                </button>
+
+                <div id="stroke-choices" class="hidden grid grid-cols-2 gap-3"></div>
+
+                <div id="judge-buttons" class="hidden grid grid-cols-2 gap-3">
+                    <button onclick="recordResult(false)" class="py-4 bg-rose-100 hover:bg-rose-200 text-rose-700 border-2 border-rose-300 font-extrabold text-lg rounded-2xl active:scale-95 transition flex flex-col items-center">
+                        <span>💦 まだ！</span>
+                        <span class="text-xs font-normal">（あとでリベンジ）</span>
+                    </button>
+                    <button onclick="recordResult(true)" class="py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg rounded-2xl shadow-md shadow-emerald-200 active:scale-95 transition flex flex-col items-center">
+                        <span>⭕ できた！</span>
+                        <span class="text-xs font-normal">（バッチリ！）</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 中間リザルト（リベンジ突入確認）画面 -->
+        <section id="screen-revenge-prompt" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-6 my-auto">
+            <div class="w-36 h-36 moffun-excited" id="moffun-revenge-img"></div>
+            <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-amber-300 w-full space-y-3">
+                <h2 class="text-xl font-extrabold text-amber-600">おしい！ あと <span id="revenge-count-text" class="text-3xl text-rose-600">0</span> もん！</h2>
+                <p class="text-sm font-bold text-slate-600 leading-relaxed">
+                    「まだ！」だった もんだいを ぜんぶ できたら、<br>メディアポイント ゲットだよ！<br>そのまま リベンジに ちょうせんする？
+                </p>
+            </div>
+            <button onclick="startRevengeRound()" class="w-full py-4 bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 font-extrabold text-xl rounded-2xl shadow-lg active:scale-95 transition">
+                🔥 リベンジにちょうせん！
+            </button>
+            <button onclick="quitToHome()" class="text-xs font-bold text-slate-400 underline py-2">
+                きょうは ここまでにする（ポイントはもらえません）
+            </button>
+        </section>
+
+        <!-- 4. 完全クリア（ポイント獲得）画面 -->
+        <section id="screen-clear" class="hidden flex-1 flex flex-col items-center justify-center text-center space-y-6 my-auto">
+            <div class="w-40 h-40 moffun-excited" id="moffun-clear-img"></div>
+            <div class="bg-white p-6 rounded-3xl shadow-lg border-4 border-amber-400 w-full space-y-4">
+                <div class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full">
+                    🎉 ステージ かんぜんクリア！ 🎉
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">やったね！大せいこう！</h2>
+                <p id="clear-message" class="text-sm font-bold text-slate-600">
+                    リベンジリストも ゼロになったよ！<br>きょうの かんじマスターだ！
+                </p>
+                <div class="bg-gradient-to-r from-amber-50 via-yellow-100 to-amber-50 p-4 rounded-2xl border border-amber-300">
+                    <div class="text-xs font-bold text-amber-800">かくとくごほうび</div>
+                    <div class="text-2xl font-extrabold text-amber-600 mt-1">⭐ メディアポイント +1 Pt</div>
+                    <div class="text-xs text-amber-700 mt-1">（YouTube・ゲーム 10ぷんぶん！）</div>
+                </div>
+            </div>
+            <button onclick="quitToHome()" class="w-full py-4 bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-lg rounded-2xl shadow-md active:scale-95 transition">
+                ホームにもどる
+            </button>
+        </section>
+
+    </main>
+
+    <!-- 親用管理画面モーダル -->
+    <div id="parent-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-800 text-white flex justify-between items-center">
+                <h3 class="font-extrabold text-base flex items-center gap-2">
+                    <span>⚙️ おうちの人用 管理メニュー</span>
+                </h3>
+                <button onclick="closeParentModal()" class="text-slate-300 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-6 flex-1 text-sm">
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-extrabold text-slate-700">① 出題する教材の選択（チェックONで出題）</h4>
+                    </div>
+                    <p class="text-xs text-slate-500">「テスト対策プリント」をONにすると、自動的にテスト1週間前の本気モード（対策＋にがてリスト集中出題）に切り替わります。</p>
+                    <div id="deck-list" class="space-y-2 mt-2"></div>
+                </div>
+
+                <div class="space-y-2 pt-4 border-t border-slate-200">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-extrabold text-rose-600">② にがてリスト（累計2回ミスで登録・2回つづけて正解で卒業）</h4>
+                        <button onclick="clearWeakList()" class="text-xs text-slate-400 underline">リセット</button>
+                    </div>
+                    <div id="weak-list-preview" class="flex flex-wrap gap-1.5 bg-rose-50 p-3 rounded-xl border border-rose-100 min-h-[44px]">
+                        <span class="text-xs text-slate-400">まだ登録されていません</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-4 border-t border-slate-200">
+                    <h4 class="font-extrabold text-slate-700">③ プリント・ドリルの追加（テキスト貼付）</h4>
+                    <p class="text-xs text-slate-500">プリント写真をAIで変換したJSONデータを貼り付けるだけで自動登録できます（教材名は自動入力されます）。</p>
+                    <input type="text" id="new-deck-title" placeholder="教材名（空欄ならJSONから自動入力／日付命名）" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold">
+                    <label class="flex items-center gap-2 text-xs font-bold text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200 cursor-pointer">
+                        <input type="checkbox" id="new-deck-is-test" class="rounded text-red-600 w-4 h-4">
+                        <span>これは「テスト対策プリント」です（特別演出ON）</span>
+                    </label>
+                    <textarea id="new-deck-json" rows="3" placeholder='AIが作ったJSONデータをここに貼り付け' class="w-full p-2 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
+                    <button onclick="importNewDeck()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition">
+                        この内容で教材を追加する
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-center">
+                <button onclick="closeParentModal()" class="w-full py-2.5 bg-sky-600 text-white font-bold rounded-xl text-sm">
+                    設定を保存して閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ホームにもどる確認モーダル -->
+    <div id="quit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-5 text-center space-y-4 shadow-2xl">
+            <p class="text-base font-extrabold text-slate-700 leading-relaxed">ホームに もどる？<br><span class="text-sm text-slate-500">とちゅうで やめると、つぎは さいしょからだよ。</span></p>
+            <button onclick="closeQuitConfirm()" class="w-full py-3 bg-sky-500 text-white font-extrabold text-lg rounded-2xl active:scale-95 transition">つづける</button>
+            <button onclick="confirmQuit()" class="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl active:scale-95 transition">ホームに もどる</button>
+        </div>
+    </div>
+
+    <!-- カスタム通知トースト -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-full text-xs font-bold shadow-lg z-50 transition-opacity">
+        メッセージ
+    </div>
+
+    <script>
+        // このファイル内の教材は、使用済みの端末にも次に開いたとき反映される。
+        // 教材を足すときは、教材の id と問題の id を他と重ならないものにする（id を変えると苦手の記録が引き継がれない）。
+        const DEFAULT_DECKS = [
+            {
+                id: 'drill_11_14',
+                title: 'かんじ ①（肉・曜・記・思・聞・話・声）',
+                isTestPrep: false,
+                active: true,
+                questions: [
+                    // 読み (read)
+                    { id: 'r1', type: 'read', q: 'なつ休みを <span class="text-sky-600 underline">思い出す</span>', a: 'おもいだす', point: '「思」は「田」の下に「心」を書くよ！' },
+                    { id: 'r2', type: 'read', q: 'ねる前に <span class="text-sky-600 underline">日記</span>を つける', a: 'にっき', point: '「日」と「記」で「にっき」と読むよ。' },
+                    { id: 'r3', type: 'read', q: 'こんどの <span class="text-sky-600 underline">日曜日</span>', a: 'にちようび', point: '「曜」は18画！つくりの右側は「隹（ふるとり）」だよ。' },
+                    { id: 'r4', type: 'read', q: 'やいた <span class="text-sky-600 underline">肉</span>を たべる', a: 'にく', point: '中の「人」は2つともしっかりはらおう！' },
+                    { id: 'r5', type: 'read', q: 'いもうとと <span class="text-sky-600 underline">話す</span>', a: 'はなす', point: 'ごんべんに「舌（した）」で「話す」だよ。' },
+                    { id: 'r6', type: 'read', q: '<span class="text-sky-600 underline">音声</span>ガイドを <span class="text-sky-600 underline">聞く</span>', a: 'おんせい・きく', point: '「声」は「こえ」のほかに「せい」とも読むよ！' },
+                    { id: 'r7', type: 'read', q: 'とりの 声が <span class="text-sky-600 underline">聞こえる</span>', a: 'きこえる', point: 'もんがまえの中に「耳」を書くよ。' },
+
+                    // 書き順 (stroke)
+                    { id: 's1', type: 'stroke', kanji: '肉', targetStroke: 3, point: '「肉」は ①左たて → ②横折れ → ③中の上の「人」の左はらい の順だよ！' },
+                    { id: 's2', type: 'stroke', kanji: '思', targetStroke: 1, point: '上の「田」の左のたて線（1画目）から書きはじめるよ！' },
+                    { id: 's3', type: 'stroke', kanji: '記', targetStroke: 8, point: 'ごんべんが7画。8画目は右側の「己」の一番上の横折れだよ！' },
+                    { id: 's4', type: 'stroke', kanji: '聞', targetStroke: 9, point: '「もんがまえ（1〜8画）」を先に書いてから、9画目に中の「耳」の横線を書くよ！' },
+                    { id: 's5', type: 'stroke', kanji: '話', targetStroke: 8, point: 'ごんべん（7画）のあと、8画目は右上の短い「ノ」から書くよ！' },
+
+                    // 書き取り (write)
+                    { id: 'w1', type: 'write', q: 'たびの ことを <span class="text-rose-600 font-extrabold">おもいだす</span>', a: '思い出す', point: '「思」の「田」は、中を十字に書いてから下の横線でとじるよ！' },
+                    { id: 'w2', type: 'write', q: 'まいにち <span class="text-rose-600 font-extrabold">にっき</span>を <span class="text-rose-600 font-extrabold">かく</span>', a: '日記・書く', point: '「記」の右側は「己」（一番上がつかない）だよ！' },
+                    { id: 'w3', type: 'write', q: 'つぎの <span class="text-rose-600 font-extrabold">にちようび</span>', a: '日曜日', point: '「曜」の左は「日」、右上は「ヨ」が2つだよ！' },
+                    { id: 'w4', type: 'write', q: 'フライパンで <span class="text-rose-600 font-extrabold">にく</span>を やく', a: '肉', point: '「肉」は6画！中の「人」が2つともはみ出さないように書こう。' },
+                    { id: 'w5', type: 'write', q: 'かぞくに <span class="text-rose-600 font-extrabold">はなす</span>', a: '話す', point: '「話」の右側は「舌」。上の「ノ」をわすれずに！' },
+                    { id: 'w6', type: 'write', q: '<span class="text-rose-600 font-extrabold">おんせい</span>を ながして <span class="text-rose-600 font-extrabold">きく</span>', a: '音声・聞く', point: '「声」の上は「士」（上の横線が長い）だよ！' },
+                    { id: 'w7', type: 'write', q: 'とおくから <span class="text-rose-600 font-extrabold">こえ</span>が <span class="text-rose-600 font-extrabold">きこえる</span>', a: '声・聞こえる', point: '「聞」のもんがまえの右側は、最後にはねるよ！' },
+                    { id: 'w8', type: 'write', q: 'おもしろい <span class="text-rose-600 font-extrabold">はなし</span>', a: '話', point: 'おくりがな「し」はいらないよ！「話」だけで「はなし」と読むよ。' }
+                ]
+            },
+            {
+                id: 'test_prep_oct',
+                title: '【サンプル】テスト対策',
+                isTestPrep: true,
+                active: false,
+                questions: [
+                    { id: 'tr1', type: 'read', q: '<span class="text-sky-600 underline">二回目</span>の ちょうせん', a: 'にかいめ', point: '「回」は「かい」と読むよ。' },
+                    { id: 'tr2', type: 'read', q: '<span class="text-sky-600 underline">親友</span>と あそぶ', a: 'しんゆう', point: '「親」と「友」で「しんゆう」だよ！' },
+                    { id: 'ts1', type: 'stroke', kanji: '止', targetStroke: 2, point: '①真ん中のたて線 → ②右の短い横線 → ③左のたて線 → ④下の横線 の順だよ！' },
+                    { id: 'ts2', type: 'stroke', kanji: '何', targetStroke: 7, point: 'にんべん（2画）→ 一（3画）→ 口（4〜6画）→ 最後のたてはね（7画）だよ！' },
+                    { id: 'tw1', type: 'write', q: '<span class="text-rose-600 font-extrabold">ごぜん</span>中に でかける', a: '午前', point: '「午」の上のたて線は、突き出さないように注意！' },
+                    { id: 'tw2', type: 'write', q: '<span class="text-rose-600 font-extrabold">はは</span>から <span class="text-rose-600 font-extrabold">てがみ</span>が とどく', a: '母・手紙', point: '「紙」の右側は「氏」。下に点はつかないよ！' },
+                    { id: 'tw3', type: 'write', q: 'でん車で <span class="text-rose-600 font-extrabold">とうきょう</span>へ いく', a: '東京', point: '「東」は「木」の真ん中に「日」が重なる形だよ。' },
+                    { id: 'tw4', type: 'write', q: '<span class="text-rose-600 font-extrabold">こめ</span>を あらう', a: '米', point: '左右の点は上から、下のはらいは大きく書こう！' },
+                    { id: 'tw5', type: 'write', q: '<span class="text-rose-600 font-extrabold">じ</span>分で きめる', a: '自', point: '「目」の上に短い「ノ」をつけるよ。' },
+                    { id: 'tw6', type: 'write', q: '<span class="text-rose-600 font-extrabold">こうつう</span>あんぜん', a: '交通', point: '「通」のしんにょうは最後に書くよ！' },
+                    { id: 'tw7', type: 'write', q: '<span class="text-rose-600 font-extrabold">はら</span>っぱで あそぶ', a: '原', point: 'がんだれの中に「白」と「小」を書くよ。' },
+                    { id: 'tw8', type: 'write', q: '<span class="text-rose-600 font-extrabold">こくご</span>の 本を よむ', a: '国語', point: '「国」はくにがまえの中に「玉」（点があるよ）！' },
+                    { id: 'tw9', type: 'write', q: '理<span class="text-rose-600 font-extrabold">か</span>と 図<span class="text-rose-600 font-extrabold">こう</span>', a: '科・工', point: '「科」はのぎへんに「斗」だよ。' },
+                    { id: 'tw10', type: 'write', q: '<span class="text-rose-600 font-extrabold">さんかく</span>の おにぎり', a: '三角', point: '「角」の真ん中のたて線は、一番下の横線まで突き抜けないよ！' }
+                ]
+            }
+        ];
+
+        const KANJI_STROKES_SVG = {
+            '肉': [
+                'M 28,22 L 28,85',
+                'M 28,22 L 72,22 L 72,82 Q 72,88 65,84',
+                'M 50,28 Q 45,45 34,54',
+                'M 48,40 L 64,52',
+                'M 50,54 Q 45,70 34,80',
+                'M 48,66 L 64,78'
+            ],
+            '思': [
+                'M 26,18 L 30,48',
+                'M 26,18 L 74,18 L 70,48',
+                'M 50,18 L 50,46',
+                'M 28,33 L 72,33',
+                'M 30,47 L 70,47',
+                'M 22,64 Q 18,76 14,82',
+                'M 34,60 L 34,78 Q 34,86 52,86 L 68,86 Q 74,86 72,76',
+                'M 48,58 Q 53,64 56,68',
+                'M 74,58 Q 80,64 84,70'
+            ],
+            '記': [
+                'M 22,16 L 32,24',
+                'M 14,32 L 40,32',
+                'M 18,44 L 36,44',
+                'M 18,56 L 36,56',
+                'M 18,68 L 18,86',
+                'M 18,68 L 36,68 L 36,84',
+                'M 18,84 L 36,84',
+                'M 50,24 L 82,24 L 82,48',
+                'M 50,48 L 82,48',
+                'M 50,48 L 50,76 Q 50,84 68,84 L 84,84 Q 88,84 88,72'
+            ],
+            '聞': [
+                'M 18,16 L 18,88',
+                'M 18,16 L 42,16 L 42,44',
+                'M 18,30 L 42,30',
+                'M 18,44 L 42,44',
+                'M 58,16 L 58,44',
+                'M 58,16 L 82,16 L 82,86 Q 82,90 74,84',
+                'M 58,30 L 82,30',
+                'M 58,44 L 82,44',
+                'M 34,53 L 66,53',
+                'M 40,53 L 40,76',
+                'M 60,53 L 60,86',
+                'M 40,63 L 60,63',
+                'M 40,71 L 60,71',
+                'M 32,80 L 66,74'
+            ],
+            '話': [
+                'M 22,16 L 32,24',
+                'M 14,32 L 40,32',
+                'M 18,44 L 36,44',
+                'M 18,56 L 36,56',
+                'M 18,68 L 18,86',
+                'M 18,68 L 36,68 L 36,84',
+                'M 18,84 L 36,84',
+                'M 78,20 Q 64,25 48,28',
+                'M 45,44 L 86,44',
+                'M 65,25 L 65,60',
+                'M 50,60 L 50,86',
+                'M 50,60 L 80,60 L 80,86',
+                'M 50,84 L 80,84'
+            ],
+            '止': [
+                'M 52,18 L 52,82',
+                'M 52,48 L 78,48',
+                'M 28,42 L 28,82',
+                'M 14,82 L 88,82'
+            ],
+            '何': [
+                'M 32,18 Q 24,38 14,52',
+                'M 25,38 L 25,88',
+                'M 38,24 L 86,24',
+                'M 42,44 L 42,70',
+                'M 42,44 L 62,44 L 62,68',
+                'M 42,68 L 62,68',
+                'M 76,24 L 76,84 Q 76,90 66,82'
+            ]
+        };
+
+        let appState = {
+            decks: JSON.parse(JSON.stringify(DEFAULT_DECKS)),
+            missCounts: {},
+            correctStreak: {},   // 苦手の問題を つづけて正解した回数
+            removedDeckIds: []   // 管理メニューで削除した、ファイル内の教材
+        };
+
+        // 苦手リストから外れるのに必要な、つづけて正解する回数
+        const GRADUATE_STREAK = 2;
+
+        let session = {
+            queue: [],
+            revengeQueue: [],
+            currentIndex: 0,
+            isRevengeRound: false,
+            isTestMode: false,
+            qTimeMax: 30,
+            qTimeLeft: 30,
+            timerPaused: false,
+            timerInterval: null,
+            currentQuestion: null
+        };
+
+        let strokeAnimTimer = null;
+
+        function initApp() {
+            const saved = localStorage.getItem('moffun_kanji_state_v4');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    appState.missCounts = parsed.missCounts || {};
+                    appState.correctStreak = parsed.correctStreak || {};
+                    appState.removedDeckIds = parsed.removedDeckIds || [];
+                    if (parsed.decks && parsed.decks.length > 0) {
+                        appState.decks = parsed.decks;
+                        syncBuiltInDecks();
+                    } else {
+                        // 教材を全部削除した場合は、ファイル内の教材を読み直す
+                        appState.removedDeckIds = [];
+                    }
+                    saveState();
+                } catch (e) {
+                    console.error('Data load error', e);
+                }
+            } else {
+                const prev = localStorage.getItem('moffun_kanji_state_v3');
+                if (prev) {
+                    try {
+                        const parsedPrev = JSON.parse(prev);
+                        appState.missCounts = parsedPrev.missCounts || {};
+                    } catch (e) {}
+                }
+                saveState();
+            }
+            updateHomeUI();
+        }
+
+        // 端末に保存した教材を、ファイル内の教材に合わせる。
+        // 管理メニューで追加した教材（custom_）と、出題のON/OFFはそのまま残す。
+        function syncBuiltInDecks() {
+            const builtInIds = DEFAULT_DECKS.map(d => d.id);
+            appState.decks = appState.decks.filter(d => d.id.startsWith('custom_') || builtInIds.includes(d.id));
+
+            DEFAULT_DECKS.forEach(def => {
+                if (appState.removedDeckIds.includes(def.id)) return;
+                const copy = JSON.parse(JSON.stringify(def));
+                const index = appState.decks.findIndex(d => d.id === def.id);
+                if (index >= 0) {
+                    copy.active = appState.decks[index].active;
+                    appState.decks[index] = copy;
+                    return;
+                }
+                // 新しい教材。ONで届くときは、テスト対策と通常の出題が混ざらないようにする
+                if (copy.active) {
+                    appState.decks.forEach(d => {
+                        if (copy.isTestPrep || d.isTestPrep) d.active = false;
+                    });
+                }
+                appState.decks.push(copy);
+            });
+        }
+
+        function saveState() {
+            localStorage.setItem('moffun_kanji_state_v4', JSON.stringify(appState));
+        }
+
+        function getMoffunSVG(isSerious = false, expression = 'normal') {
+            const aura = isSerious 
+                ? `<circle cx="100" cy="105" r="88" fill="#fee2e2" opacity="0.7"/>
+                   <path d="M30,140 Q15,90 45,50 Q65,20 100,25 Q135,20 155,50 Q185,90 170,140 Z" fill="#fca5a5" opacity="0.4"/>`
+                : `<circle cx="100" cy="105" r="82" fill="#e0f2fe" opacity="0.6"/>`;
+
+            const hachimaki = isSerious
+                ? `<path d="M48,72 Q100,82 152,72 L155,84 Q100,94 45,84 Z" fill="#ef4444"/>
+                   <path d="M148,78 L175,65 L170,80 L182,88 L150,84 Z" fill="#dc2626"/>
+                   <circle cx="100" cy="80" r="9" fill="#ffffff"/>
+                   <text x="100" y="84" font-size="11" font-weight="bold" fill="#ef4444" text-anchor="middle">勝</text>`
+                : '';
+
+            let eyesAndMouth = '';
+            if (expression === 'happy') {
+                eyesAndMouth = `
+                    <path d="M72,102 Q80,92 88,102" stroke="#334155" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <path d="M112,102 Q120,92 128,102" stroke="#334155" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="66" cy="112" rx="8" ry="5" fill="#fda4af" opacity="0.7"/>
+                    <ellipse cx="134" cy="112" rx="8" ry="5" fill="#fda4af" opacity="0.7"/>
+                    <path d="M90,115 Q100,130 110,115 Z" fill="#fb7185"/>
+                `;
+            } else if (isSerious) {
+                eyesAndMouth = `
+                    <circle cx="80" cy="102" r="6" fill="#1e293b"/>
+                    <circle cx="120" cy="102" r="6" fill="#1e293b"/>
+                    <path d="M70,92 L88,97" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M130,92 L112,97" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+                    <ellipse cx="66" cy="112" rx="7" ry="4" fill="#fca5a5" opacity="0.8"/>
+                    <ellipse cx="134" cy="112" rx="7" ry="4" fill="#fca5a5" opacity="0.8"/>
+                    <path d="M92,118 Q100,112 108,118" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                `;
+            } else {
+                eyesAndMouth = `
+                    <circle cx="80" cy="102" r="6" fill="#334155"/>
+                    <circle cx="82" cy="100" r="2" fill="#ffffff"/>
+                    <circle cx="120" cy="102" r="6" fill="#334155"/>
+                    <circle cx="122" cy="100" r="2" fill="#ffffff"/>
+                    <ellipse cx="66" cy="112" rx="8" ry="5" fill="#fbcfe8" opacity="0.8"/>
+                    <ellipse cx="134" cy="112" rx="8" ry="5" fill="#fbcfe8" opacity="0.8"/>
+                    <path d="M92,114 Q96,120 100,114 Q104,120 108,114" stroke="#334155" stroke-width="3" fill="none" stroke-linecap="round"/>
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+                    ${aura}
+                    <path d="M55,145 C35,145 28,122 40,105 C30,85 45,62 68,62 C78,42 122,42 132,62 C155,62 170,85 160,105 C172,122 165,145 145,145 C135,162 65,162 55,145 Z" 
+                          fill="#ffffff" stroke="${isSerious ? '#ef4444' : '#7dd3fc'}" stroke-width="4"/>
+                    <ellipse cx="42" cy="122" rx="10" ry="7" fill="#ffffff" stroke="${isSerious ? '#ef4444' : '#7dd3fc'}" stroke-width="3" transform="rotate(-20 42 122)"/>
+                    <ellipse cx="158" cy="122" rx="10" ry="7" fill="#ffffff" stroke="${isSerious ? '#ef4444' : '#7dd3fc'}" stroke-width="3" transform="rotate(20 158 122)"/>
+                    ${hachimaki}
+                    ${eyesAndMouth}
+                </svg>
+            `;
+        }
+
+        function isTestPrepActive() {
+            return appState.decks.some(d => d.active && d.isTestPrep);
+        }
+
+        function getWeakQuestionIds() {
+            return Object.keys(appState.missCounts).filter(id => appState.missCounts[id] >= 2);
+        }
+
+        function updateHomeUI() {
+            const testMode = isTestPrepActive();
+            const body = document.getElementById('app-body');
+            const badge = document.getElementById('mode-badge');
+            const speechBox = document.getElementById('moffun-speech-box');
+            const speechArrow = document.getElementById('moffun-speech-arrow');
+            const speechText = document.getElementById('moffun-speech');
+            const btnStart = document.getElementById('btn-start');
+
+            document.getElementById('moffun-container').innerHTML = getMoffunSVG(testMode, 'normal');
+
+            if (testMode) {
+                body.className = 'bg-rose-50 text-slate-800 min-h-screen flex flex-col transition-colors duration-500';
+                badge.classList.remove('hidden');
+                speechBox.className = 'relative bg-white p-5 rounded-3xl shadow-md border-2 border-red-400 w-full';
+                speechArrow.className = 'absolute -top-3 left-1/2 transform -translate-x-1/2 w-5 h-5 bg-white border-t-2 border-l-2 border-red-400 rotate-45';
+                speechText.innerHTML = 'テスト ちょくぜん！<br><span class="text-red-600">たいさくプリント</span>と <span class="text-red-600">にがてかんじ</span>から ぜん20もん だすぞ！ モッフンの ほんきモードだ！';
+                btnStart.className = 'w-full py-4 px-6 bg-gradient-to-b from-red-500 to-rose-700 hover:from-red-600 hover:to-rose-800 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-red-200 active:scale-95 transition transform flex flex-col items-center';
+            } else {
+                body.className = 'bg-sky-50 text-slate-800 min-h-screen flex flex-col transition-colors duration-500';
+                badge.classList.add('hidden');
+                speechBox.className = 'relative bg-white p-5 rounded-3xl shadow-md border-2 border-sky-200 w-full';
+                speechArrow.className = 'absolute -top-3 left-1/2 transform -translate-x-1/2 w-5 h-5 bg-white border-t-2 border-l-2 border-sky-200 rotate-45';
+                speechText.innerHTML = 'やあ！ボクはモッフン！<br>きょうの かんじちょうせん ぜん20もん、やってみる？';
+                btnStart.className = 'w-full py-4 px-6 bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-500 hover:to-sky-700 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-sky-200 active:scale-95 transition transform flex flex-col items-center';
+            }
+
+            const activeDecks = appState.decks.filter(d => d.active);
+            document.getElementById('active-sets-count').textContent = activeDecks.length > 0 
+                ? activeDecks.map(d => d.title).join(' / ') 
+                : 'えらばれていません';
+            document.getElementById('weak-count').textContent = getWeakQuestionIds().length;
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function buildQuestionQueue() {
+            const activeDecks = appState.decks.filter(d => d.active);
+            if (activeDecks.length === 0) return [];
+
+            const testMode = isTestPrepActive();
+            let pool = [];
+            activeDecks.forEach(d => {
+                pool = pool.concat(d.questions);
+            });
+
+            // 書き順データがない漢字は赤線を出せないので、出題しない
+            const usable = q => q.type !== 'stroke' || KANJI_STROKES_SVG[q.kanji];
+
+            const weakIds = getWeakQuestionIds();
+            if (testMode && weakIds.length > 0) {
+                appState.decks.forEach(d => {
+                    d.questions.forEach(q => {
+                        if (weakIds.includes(q.id) && !pool.some(p => p.id === q.id)) {
+                            pool.push(q);
+                        }
+                    });
+                });
+            }
+
+            const prioritize = (list) => {
+                const weak = shuffle(list.filter(q => weakIds.includes(q.id)));
+                const normal = shuffle(list.filter(q => !weakIds.includes(q.id)));
+                return [...weak, ...normal];
+            };
+
+            pool = pool.filter(usable);
+
+            const reads = prioritize(pool.filter(q => q.type === 'read'));
+            const strokes = prioritize(pool.filter(q => q.type === 'stroke'));
+            const writes = prioritize(pool.filter(q => q.type === 'write'));
+
+            const targetRead = testMode ? 3 : 6;
+            const targetStroke = testMode ? 3 : 4;
+            const targetWrite = testMode ? 14 : 10;
+
+            let selected = [
+                ...reads.slice(0, targetRead),
+                ...strokes.slice(0, targetStroke),
+                ...writes.slice(0, targetWrite)
+            ];
+
+            if (selected.length < 20 && pool.length > 0) {
+                const remaining = shuffle(pool.filter(q => !selected.some(s => s.id === q.id)));
+                selected = [...selected, ...remaining.slice(0, 20 - selected.length)];
+            }
+
+            return arrangeByStage(selected);
+        }
+
+        // ステージ順（よみ→かきじゅん→かきとり）は保ち、ステージ内はランダムに並べる
+        function arrangeByStage(list) {
+            const order = { 'read': 1, 'stroke': 2, 'write': 3 };
+            return shuffle(list).sort((a, b) => order[a.type] - order[b.type]);
+        }
+
+        function startChallenge() {
+            const queue = buildQuestionQueue();
+            if (queue.length === 0) {
+                showToast('おうちの人のメニューから出題する教材を選んでね！');
+                return;
+            }
+
+            session = {
+                queue: queue,
+                revengeQueue: [],
+                currentIndex: 0,
+                isRevengeRound: false,
+                isTestMode: isTestPrepActive(),
+                qTimeMax: 30,
+                qTimeLeft: 30,
+                timerPaused: false,
+                timerInterval: null,
+                currentQuestion: null
+            };
+
+            switchScreen('screen-quiz');
+            renderQuestion();
+        }
+
+        function startRevengeRound() {
+            session.queue = arrangeByStage(session.revengeQueue);
+            session.revengeQueue = [];
+            session.currentIndex = 0;
+            session.isRevengeRound = true;
+
+            switchScreen('screen-quiz');
+            renderQuestion();
+        }
+
+        function startQuestionTimer(seconds) {
+            if (session.timerInterval) clearInterval(session.timerInterval);
+            session.qTimeMax = seconds;
+            session.qTimeLeft = seconds;
+            session.timerPaused = false;
+            updateQuestionTimerUI();
+
+            session.timerInterval = setInterval(() => {
+                if (session.timerPaused) return;
+                session.qTimeLeft = Math.max(0, +(session.qTimeLeft - 0.2).toFixed(1));
+                updateQuestionTimerUI();
+
+                if (session.qTimeLeft <= 0) {
+                    clearInterval(session.timerInterval);
+                    handleQuestionTimeout();
+                }
+            }, 200);
+        }
+
+        function pauseQuestionTimer() {
+            session.timerPaused = true;
+            document.getElementById('timer-status-icon').textContent = '⏸️';
+            document.getElementById('timer-label').textContent = 'ていしちゅう';
+        }
+
+        function updateQuestionTimerUI() {
+            const display = document.getElementById('timer-display');
+            const bar = document.getElementById('question-timer-bar');
+            const statusIcon = document.getElementById('timer-status-icon');
+            const label = document.getElementById('timer-label');
+
+            if (!session.timerPaused) {
+                statusIcon.textContent = '⏱️';
+                label.textContent = 'のこり';
+            }
+
+            const sec = Math.ceil(session.qTimeLeft);
+            display.textContent = `${sec}びょう`;
+
+            const pct = (session.qTimeLeft / session.qTimeMax) * 100;
+            bar.style.width = `${pct}%`;
+
+            if (pct <= 25) {
+                bar.className = 'bg-rose-500 h-full transition-all duration-200';
+                display.className = 'text-base text-rose-600 font-mono animate-pulse';
+            } else if (pct <= 50) {
+                bar.className = 'bg-amber-400 h-full transition-all duration-200';
+                display.className = 'text-base text-amber-600 font-mono';
+            } else {
+                bar.className = 'bg-emerald-500 h-full transition-all duration-200';
+                display.className = 'text-base text-slate-700 font-mono';
+            }
+        }
+
+        function handleQuestionTimeout() {
+            showToast('⏰ じかんぎれ！ こたえを かくにんしよう！');
+            const q = session.currentQuestion;
+            if (!q) return;
+            if (q.type === 'stroke') {
+                checkStrokeChoice(null);
+            } else {
+                showAnswer();
+            }
+        }
+
+        function renderStrokeHighlightSVG(kanji, targetStroke, animStep = null) {
+            const strokes = KANJI_STROKES_SVG[kanji];
+            if (!strokes) {
+                return `<div class="text-6xl font-extrabold text-slate-800">${kanji}</div>`;
+            }
+            const paths = strokes.map((d, idx) => {
+                const strokeNum = idx + 1;
+                if (animStep !== null && strokeNum > animStep) {
+                    return `<path d="${d}" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />`;
+                }
+                const isTarget = strokeNum === targetStroke;
+                return `<path d="${d}" fill="none" stroke="${isTarget ? '#ef4444' : '#334155'}" stroke-width="${isTarget ? '8' : '5'}" stroke-linecap="round" stroke-linejoin="round" />`;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 100 100" class="w-32 h-32 bg-white rounded-2xl border-2 border-slate-300 shadow-inner">
+                    <line x1="50" y1="0" x2="50" y2="100" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+                    <line x1="0" y1="50" x2="100" y2="50" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+                    ${paths}
+                </svg>
+            `;
+        }
+
+        function generateStrokeChoices(kanji, targetStroke) {
+            const totalStrokes = KANJI_STROKES_SVG[kanji] ? KANJI_STROKES_SVG[kanji].length : Math.max(targetStroke + 2, 6);
+            const set = new Set([targetStroke]);
+            const candidates = [targetStroke - 1, targetStroke + 1, targetStroke - 2, targetStroke + 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+            for (const c of candidates) {
+                if (set.size >= 4) break;
+                if (c >= 1 && c <= totalStrokes) {
+                    set.add(c);
+                }
+            }
+            return Array.from(set).sort((a, b) => a - b);
+        }
+
+        function playStrokeAnimation(kanji, targetStroke) {
+            const strokes = KANJI_STROKES_SVG[kanji];
+            if (!strokes) return;
+            if (strokeAnimTimer) clearInterval(strokeAnimTimer);
+
+            const svgContainer = document.getElementById('stroke-svg-wrapper');
+            let step = 1;
+            svgContainer.innerHTML = renderStrokeHighlightSVG(kanji, targetStroke, step);
+
+            strokeAnimTimer = setInterval(() => {
+                step++;
+                if (step > strokes.length) {
+                    clearInterval(strokeAnimTimer);
+                    svgContainer.innerHTML = renderStrokeHighlightSVG(kanji, targetStroke, null);
+                } else {
+                    svgContainer.innerHTML = renderStrokeHighlightSVG(kanji, targetStroke, step);
+                }
+            }, 450);
+        }
+
+        function renderQuestion() {
+            if (strokeAnimTimer) clearInterval(strokeAnimTimer);
+            const oldNext = document.getElementById('btn-stroke-next');
+            if (oldNext) oldNext.remove();
+
+            const q = session.queue[session.currentIndex];
+            session.currentQuestion = q;
+
+            const card = document.getElementById('quiz-card');
+            card.classList.remove('card-appear');
+            void card.offsetWidth;
+            card.classList.add('card-appear');
+
+            const stageBadge = document.getElementById('stage-badge');
+            const revengeBadge = document.getElementById('revenge-badge');
+            const timeGuide = document.getElementById('question-time-guide');
+
+            if (session.isRevengeRound) {
+                revengeBadge.classList.remove('hidden');
+            } else {
+                revengeBadge.classList.add('hidden');
+            }
+
+            let timeLimit = 30;
+            if (q.type === 'read') {
+                timeLimit = 10;
+                stageBadge.textContent = '第1ステージ：よみ';
+                stageBadge.className = 'px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700';
+                timeGuide.textContent = 'せいげんじかん：10びょう';
+            } else if (q.type === 'stroke') {
+                timeLimit = 15;
+                stageBadge.textContent = '第2ステージ：かきじゅん';
+                stageBadge.className = 'px-2.5 py-1 rounded-lg bg-purple-100 text-purple-700';
+                timeGuide.textContent = 'せいげんじかん：15びょう';
+            } else {
+                timeLimit = 30;
+                stageBadge.textContent = '第3ステージ：かきとり';
+                stageBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700';
+                timeGuide.textContent = 'せいげんじかん：30びょう';
+            }
+
+            const total = session.queue.length;
+            const current = session.currentIndex + 1;
+            document.getElementById('question-counter').textContent = `${current} / ${total} もんめ`;
+
+            const qInstruction = document.getElementById('q-instruction');
+            const qContent = document.getElementById('q-content');
+            const qAnswerArea = document.getElementById('q-answer-area');
+            const btnShowAnswer = document.getElementById('btn-show-answer');
+            const strokeChoices = document.getElementById('stroke-choices');
+            const judgeButtons = document.getElementById('judge-buttons');
+
+            qAnswerArea.classList.add('hidden');
+            btnShowAnswer.classList.add('hidden');
+            strokeChoices.classList.add('hidden');
+            judgeButtons.classList.add('hidden');
+
+            if (q.type === 'read') {
+                qInstruction.textContent = 'こえに だして よんでみよう！';
+                qContent.innerHTML = `<div class="text-3xl sm:text-4xl font-extrabold text-slate-800 leading-snug tracking-wide">${q.q}</div>`;
+                btnShowAnswer.classList.remove('hidden');
+            } else if (q.type === 'write') {
+                qInstruction.textContent = 'かみ（ノート）に かんじを かこう！';
+                qContent.innerHTML = `
+                    <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 leading-snug tracking-wide">${q.q}</div>
+                    <div class="mt-4 text-xs font-bold text-slate-400">※かきおわったら「こたえを みる！」をおしてね</div>
+                `;
+                btnShowAnswer.classList.remove('hidden');
+            } else if (q.type === 'stroke') {
+                qInstruction.textContent = 'あかい ところは なんばんめに かきますか？';
+                const targetNum = q.targetStroke || 1;
+                q._resolvedTargetStroke = targetNum;
+
+                qContent.innerHTML = `
+                    <div id="stroke-svg-wrapper" class="mb-3 flex justify-center">
+                        ${renderStrokeHighlightSVG(q.kanji, targetNum)}
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-600">「${q.kanji}」の あかい せんは なんばんめ？</div>
+                `;
+                const choiceNumbers = generateStrokeChoices(q.kanji, targetNum);
+                strokeChoices.innerHTML = '';
+                choiceNumbers.forEach((num) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'py-3.5 px-2 bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 text-purple-900 font-extrabold text-base rounded-2xl active:scale-95 transition';
+                    btn.textContent = `${num}ばんめ`;
+                    btn.onclick = () => checkStrokeChoice(num);
+                    strokeChoices.appendChild(btn);
+                });
+                strokeChoices.classList.remove('hidden');
+            }
+
+            startQuestionTimer(timeLimit);
+        }
+
+        function showAnswer() {
+            pauseQuestionTimer();
+            const q = session.currentQuestion;
+            document.getElementById('q-answer-text').textContent = q.a;
+            document.getElementById('q-point-text').textContent = `💡 ポイント：${q.point}`;
+            document.getElementById('q-answer-area').classList.remove('hidden');
+            document.getElementById('btn-show-answer').classList.add('hidden');
+            document.getElementById('judge-buttons').classList.remove('hidden');
+        }
+
+        function checkStrokeChoice(selectedNumber) {
+            pauseQuestionTimer();
+            const q = session.currentQuestion;
+            const targetNum = q._resolvedTargetStroke || q.targetStroke;
+            const isCorrect = (selectedNumber === targetNum);
+            const correctText = `${targetNum}ばんめ`;
+
+            document.getElementById('q-answer-text').innerHTML = isCorrect 
+                ? `<span class="text-emerald-600 text-2xl">⭕ せいかい！</span><div class="text-lg mt-1">${correctText}</div>`
+                : `<span class="text-rose-600 text-2xl">💦 ざんねん！</span><div class="text-lg mt-1">せいかいは「${correctText}」</div>`;
+            document.getElementById('q-point-text').innerHTML = `
+                <div>💡 ポイント：${q.point}</div>
+                <button onclick="playStrokeAnimation('${q.kanji}', ${targetNum})" class="mt-2 w-full py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs shadow-sm active:scale-95 transition">
+                    🎬 1かくめから かきじゅんを みる！
+                </button>
+            `;
+            document.getElementById('q-answer-area').classList.remove('hidden');
+            document.getElementById('stroke-choices').classList.add('hidden');
+
+            const actionArea = document.getElementById('action-area');
+            const oldNext = document.getElementById('btn-stroke-next');
+            if (oldNext) oldNext.remove();
+
+            const nextBtn = document.createElement('button');
+            nextBtn.id = 'btn-stroke-next';
+            nextBtn.className = 'w-full py-4 bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-lg rounded-2xl shadow-md active:scale-95 transition';
+            nextBtn.textContent = 'つぎへ すすむ！';
+            nextBtn.onclick = () => {
+                if (strokeAnimTimer) clearInterval(strokeAnimTimer);
+                nextBtn.remove();
+                recordResult(isCorrect);
+            };
+            actionArea.appendChild(nextBtn);
+        }
+
+        function recordResult(isSuccess) {
+            if (session.timerInterval) clearInterval(session.timerInterval);
+            const q = session.currentQuestion;
+
+            if (!isSuccess) {
+                session.revengeQueue.push(q);
+                appState.missCounts[q.id] = (appState.missCounts[q.id] || 0) + 1;
+                delete appState.correctStreak[q.id];
+                saveState();
+            } else if (!session.isRevengeRound && appState.missCounts[q.id] >= 2) {
+                // リベンジは覚えた直後なので数えない
+                appState.correctStreak[q.id] = (appState.correctStreak[q.id] || 0) + 1;
+                if (appState.correctStreak[q.id] >= GRADUATE_STREAK) {
+                    delete appState.missCounts[q.id];
+                    delete appState.correctStreak[q.id];
+                }
+                saveState();
+            }
+
+            session.currentIndex++;
+            if (session.currentIndex < session.queue.length) {
+                renderQuestion();
+            } else {
+                finishRound();
+            }
+        }
+
+        function finishRound() {
+            if (session.timerInterval) clearInterval(session.timerInterval);
+            if (session.revengeQueue.length > 0) {
+                document.getElementById('revenge-count-text').textContent = session.revengeQueue.length;
+                document.getElementById('moffun-revenge-img').innerHTML = getMoffunSVG(session.isTestMode, 'normal');
+                switchScreen('screen-revenge-prompt');
+            } else {
+                document.getElementById('moffun-clear-img').innerHTML = getMoffunSVG(session.isTestMode, 'happy');
+                if (session.isTestMode) {
+                    document.getElementById('clear-message').innerHTML = 'テスト直前モード 完全クリア！<br>テスト 100てん めざせるぞ！';
+                } else {
+                    document.getElementById('clear-message').innerHTML = 'リベンジリストも ゼロになったよ！<br>きょうの かんじマスターだ！';
+                }
+                updateHomeUI();
+                switchScreen('screen-clear');
+            }
+        }
+
+        function quitToHome() {
+            if (session.timerInterval) clearInterval(session.timerInterval);
+            if (strokeAnimTimer) clearInterval(strokeAnimTimer);
+            updateHomeUI();
+            switchScreen('screen-home');
+        }
+
+        // 確認中はタイマーを止める
+        let pausedBeforeQuitConfirm = false;
+
+        function openQuitConfirm() {
+            pausedBeforeQuitConfirm = session.timerPaused;
+            session.timerPaused = true;
+            document.getElementById('quit-modal').classList.remove('hidden');
+        }
+
+        function closeQuitConfirm() {
+            session.timerPaused = pausedBeforeQuitConfirm;
+            document.getElementById('quit-modal').classList.add('hidden');
+        }
+
+        function confirmQuit() {
+            document.getElementById('quit-modal').classList.add('hidden');
+            quitToHome();
+        }
+
+        function switchScreen(screenId) {
+            ['screen-home', 'screen-quiz', 'screen-revenge-prompt', 'screen-clear'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // 管理メニューを開いている間はタイマーを止める
+        let pausedBeforeParentModal = false;
+
+        function openParentModal() {
+            pausedBeforeParentModal = session.timerPaused;
+            session.timerPaused = true;
+            renderDeckList();
+            renderWeakListPreview();
+            document.getElementById('parent-modal').classList.remove('hidden');
+        }
+
+        function closeParentModal() {
+            session.timerPaused = pausedBeforeParentModal;
+            document.getElementById('parent-modal').classList.add('hidden');
+            updateHomeUI();
+        }
+
+        function renderDeckList() {
+            const container = document.getElementById('deck-list');
+            container.innerHTML = '';
+            appState.decks.forEach((deck, index) => {
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-3 rounded-xl border transition ${
+                    deck.active 
+                        ? (deck.isTestPrep ? 'bg-red-50 border-red-400' : 'bg-sky-50 border-sky-400') 
+                        : 'bg-slate-50 border-slate-200'
+                }`;
+                row.innerHTML = `
+                    <label class="flex items-center gap-2.5 pr-2 flex-1 cursor-pointer">
+                        <input type="checkbox" ${deck.active ? 'checked' : ''} onchange="toggleDeck(${index})" class="w-5 h-5 rounded text-sky-600">
+                        <div>
+                            <div class="font-bold text-xs text-slate-800">${deck.title}</div>
+                            <div class="text-[11px] text-slate-500">${deck.questions.length}問収録 ${deck.isTestPrep ? '・<span class="text-red-600 font-bold">テスト対策用</span>' : ''}</div>
+                        </div>
+                    </label>
+                    <button onclick="deleteDeck(${index})" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="この教材を削除">
+                        🗑️
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function deleteDeck(index) {
+            const [removed] = appState.decks.splice(index, 1);
+            if (!removed.id.startsWith('custom_')) appState.removedDeckIds.push(removed.id);
+            saveState();
+            renderDeckList();
+            showToast('教材を削除しました');
+        }
+
+        function toggleDeck(index) {
+            const target = appState.decks[index];
+            target.active = !target.active;
+
+            if (target.active && target.isTestPrep) {
+                appState.decks.forEach((d, i) => {
+                    if (i !== index) d.active = false;
+                });
+                showToast('🔥 テスト1週間前・本気モードに切り替わりました！');
+            }
+            saveState();
+            renderDeckList();
+        }
+
+        function renderWeakListPreview() {
+            const container = document.getElementById('weak-list-preview');
+            const weakIds = getWeakQuestionIds();
+            if (weakIds.length === 0) {
+                container.innerHTML = '<span class="text-xs text-slate-400">まだ登録されていません（累計2回ミスで自動登録）</span>';
+                return;
+            }
+            container.innerHTML = '';
+            appState.decks.forEach(d => {
+                d.questions.forEach(q => {
+                    if (weakIds.includes(q.id)) {
+                        const span = document.createElement('span');
+                        span.className = 'px-2 py-1 bg-white border border-rose-300 text-rose-700 rounded-lg text-xs font-bold';
+                        span.textContent = `${q.a || q.kanji} (${appState.missCounts[q.id]}回ミス)`;
+                        container.appendChild(span);
+                    }
+                });
+            });
+        }
+
+        function clearWeakList() {
+            appState.missCounts = {};
+            appState.correctStreak = {};
+            saveState();
+            renderWeakListPreview();
+            showToast('にがてリストをリセットしました');
+        }
+
+        function importNewDeck() {
+            let title = document.getElementById('new-deck-title').value.trim();
+            let isTestPrep = document.getElementById('new-deck-is-test').checked;
+            const jsonText = document.getElementById('new-deck-json').value.trim();
+
+            if (!jsonText) {
+                showToast('問題データ（JSON）を貼り付けてください');
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(jsonText);
+                let parsedQuestions = [];
+
+                if (Array.isArray(parsed)) {
+                    parsedQuestions = parsed;
+                } else if (parsed && Array.isArray(parsed.questions)) {
+                    parsedQuestions = parsed.questions;
+                    if (!title && parsed.title) title = parsed.title.trim();
+                    if (typeof parsed.isTestPrep === 'boolean' && parsed.isTestPrep) {
+                        isTestPrep = true;
+                    }
+                } else {
+                    throw new Error('Invalid JSON structure');
+                }
+
+                if (parsedQuestions.length === 0) {
+                    throw new Error('Empty questions');
+                }
+
+                if (!title) {
+                    const now = new Date();
+                    title = `追加プリント (${now.getMonth() + 1}/${now.getDate()})`;
+                }
+
+                const newId = 'custom_' + Date.now();
+                const formattedQuestions = parsedQuestions.map((q, idx) => ({
+                    id: `${newId}_${idx}`,
+                    type: q.type || 'write',
+                    q: q.q || '',
+                    a: q.a || '',
+                    kanji: q.kanji || '',
+                    targetStroke: q.targetStroke || 1,
+                    point: q.point || 'とめ・はね・はらいに気をつけよう！'
+                }));
+
+                if (isTestPrep) {
+                    appState.decks.forEach(d => d.active = false);
+                }
+
+                appState.decks.unshift({
+                    id: newId,
+                    title: title,
+                    isTestPrep: isTestPrep,
+                    active: true,
+                    questions: formattedQuestions
+                });
+
+                saveState();
+                renderDeckList();
+                document.getElementById('new-deck-title').value = '';
+                document.getElementById('new-deck-json').value = '';
+                document.getElementById('new-deck-is-test').checked = false;
+                showToast(isTestPrep ? `🔥「${title}」を追加＆本気モード発動！` : `「${title}」を追加しました！`);
+            } catch (e) {
+                showToast('データの形式が正しくありません（JSON形式で入力してください）');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
