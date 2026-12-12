@@ -98,9 +98,14 @@
                 </div>
             </div>
 
+            <div class="w-full grid grid-cols-2 gap-3 shrink-0" id="count-select">
+                <button id="count-20" onclick="setQuestionCount(20)" class="py-2.5 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition">20もん</button>
+                <button id="count-40" onclick="setQuestionCount(40)" class="py-2.5 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition">40もん</button>
+            </div>
+
             <button onclick="startChallenge()" id="btn-start" class="shrink-0 w-full py-4 px-6 bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-500 hover:to-sky-700 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-sky-200 active:scale-95 transition transform flex flex-col items-center">
                 <span>ちょうせん スタート！</span>
-                <span class="text-xs font-normal opacity-90 mt-0.5">ぜん20もん（やく10ぷん・1もんごとの じかんせいげん！）</span>
+                <span id="start-sub" class="text-xs font-normal opacity-90 mt-0.5">ぜん20もん（やく10ぷん・1もんごとの じかんせいげん！）</span>
             </button>
         </section>
 
@@ -581,6 +586,7 @@
         let appState = {
             decks: JSON.parse(JSON.stringify(DEFAULT_DECKS)),
             missCounts: {},
+            questionCount: 20,   // 1回の問題数（20 または 40）
             correctStreak: {},   // 苦手の問題を つづけて正解した回数
             removedDeckIds: []   // 管理メニューで削除した、ファイル内の教材
         };
@@ -610,6 +616,7 @@
                     const parsed = JSON.parse(saved);
                     appState.missCounts = parsed.missCounts || {};
                     appState.correctStreak = parsed.correctStreak || {};
+                    appState.questionCount = parsed.questionCount === 40 ? 40 : 20;
                     appState.removedDeckIds = parsed.removedDeckIds || [];
                     if (parsed.decks && parsed.decks.length > 0) {
                         appState.decks = parsed.decks;
@@ -721,6 +728,12 @@
             `;
         }
 
+        function setQuestionCount(n) {
+            appState.questionCount = n;
+            saveState();
+            updateHomeUI();
+        }
+
         function isTestPrepActive() {
             return appState.decks.some(d => d.active && d.isTestPrep);
         }
@@ -745,16 +758,23 @@
                 badge.classList.remove('hidden');
                 speechBox.className = 'relative bg-white p-4 rounded-3xl shadow-md border-2 border-red-400 w-full shrink-0';
                 speechArrow.className = 'absolute -top-3 left-1/2 transform -translate-x-1/2 w-5 h-5 bg-white border-t-2 border-l-2 border-red-400 rotate-45';
-                speechText.innerHTML = 'テスト ちょくぜん！<br><span class="text-red-600">たいさくプリント</span>と <span class="text-red-600">にがてかんじ</span>から ぜん20もん だすぞ！ モッフンの ほんきモードだ！';
+                speechText.innerHTML = 'テスト ちょくぜん！<br><span class="text-red-600">たいさくプリント</span>と <span class="text-red-600">にがてかんじ</span>から ぜん' + appState.questionCount + 'もん だすぞ！ モッフンの ほんきモードだ！';
                 btnStart.className = 'shrink-0 w-full py-4 px-6 bg-gradient-to-b from-red-500 to-rose-700 hover:from-red-600 hover:to-rose-800 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-red-200 active:scale-95 transition transform flex flex-col items-center';
             } else {
                 body.className = 'bg-sky-50 text-slate-800 h-[100dvh] overflow-hidden flex flex-col transition-colors duration-500';
                 badge.classList.add('hidden');
                 speechBox.className = 'relative bg-white p-4 rounded-3xl shadow-md border-2 border-sky-200 w-full shrink-0';
                 speechArrow.className = 'absolute -top-3 left-1/2 transform -translate-x-1/2 w-5 h-5 bg-white border-t-2 border-l-2 border-sky-200 rotate-45';
-                speechText.innerHTML = 'やあ！ボクはモッフン！<br>きょうの かんじちょうせん ぜん20もん、やってみる？';
+                speechText.innerHTML = 'やあ！ボクはモッフン！<br>きょうの かんじちょうせん ぜん' + appState.questionCount + 'もん、やってみる？';
                 btnStart.className = 'shrink-0 w-full py-4 px-6 bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-500 hover:to-sky-700 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-sky-200 active:scale-95 transition transform flex flex-col items-center';
             }
+
+            const n = appState.questionCount;
+            document.getElementById('start-sub').textContent = `ぜん${n}もん（やく${n / 2}ふん・1もんごとの じかんせいげん！）`;
+            [20, 40].forEach(c => {
+                document.getElementById('count-' + c).className = 'py-2.5 rounded-2xl font-extrabold text-sm border-2 active:scale-95 transition ' +
+                    (c === n ? 'bg-sky-500 border-sky-500 text-white' : 'bg-white border-slate-200 text-slate-500');
+            });
 
             const activeDecks = appState.decks.filter(d => d.active);
             document.getElementById('active-sets-count').textContent = activeDecks.length > 0 
@@ -808,9 +828,11 @@
             const strokes = prioritize(pool.filter(q => q.type === 'stroke'));
             const writes = prioritize(pool.filter(q => q.type === 'write'));
 
-            const targetRead = testMode ? 3 : 6;
-            const targetStroke = testMode ? 3 : 4;
-            const targetWrite = testMode ? 14 : 10;
+            const total = appState.questionCount;
+            const scale = total / 20;
+            const targetRead = (testMode ? 3 : 6) * scale;
+            const targetStroke = (testMode ? 3 : 4) * scale;
+            const targetWrite = (testMode ? 14 : 10) * scale;
 
             let selected = [
                 ...reads.slice(0, targetRead),
@@ -818,9 +840,9 @@
                 ...writes.slice(0, targetWrite)
             ];
 
-            if (selected.length < 20 && pool.length > 0) {
+            if (selected.length < total && pool.length > 0) {
                 const remaining = shuffle(pool.filter(q => !selected.some(s => s.id === q.id)));
-                selected = [...selected, ...remaining.slice(0, 20 - selected.length)];
+                selected = [...selected, ...remaining.slice(0, total - selected.length)];
             }
 
             return arrangeByStage(selected);
