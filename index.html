@@ -1106,7 +1106,12 @@
         function showAnswer() {
             pauseQuestionTimer();
             const q = session.currentQuestion;
-            document.getElementById('q-answer-text').textContent = q.a;
+            const answerEl = document.getElementById('q-answer-text');
+            answerEl.textContent = q.a;
+            // 書き取りの答えは漢字がよく見えるよう大きく表示する
+            answerEl.className = (q.type === 'write'
+                ? 'text-6xl leading-tight break-words'
+                : 'text-4xl') + ' font-extrabold text-slate-800 tracking-wider';
             document.getElementById('q-point-text').textContent = `💡 ポイント：${q.point}`;
             document.getElementById('q-answer-area').classList.remove('hidden');
             document.getElementById('btn-show-answer').classList.add('hidden');
@@ -1120,6 +1125,7 @@
             const isCorrect = (selectedNumber === targetNum);
             const correctText = `${targetNum}ばんめ`;
 
+            document.getElementById('q-answer-text').className = 'text-4xl font-extrabold text-slate-800 tracking-wider';
             document.getElementById('q-answer-text').innerHTML = isCorrect 
                 ? `<span class="text-emerald-600 text-2xl">⭕ せいかい！</span><div class="text-lg mt-1">${correctText}</div>`
                 : `<span class="text-rose-600 text-2xl">💦 ざんねん！</span><div class="text-lg mt-1">せいかいは「${correctText}」</div>`;
